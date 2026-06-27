@@ -1,0 +1,37 @@
+require "nrequire "open-uri"
+
+def get_townhall_email(townhall_url)
+  puts "Scraping #{townhall_url}..."
+  html = URI.open(townhall_url)
+  doc = Nokogiri::HTML(html)
+
+  email = doc.css("a[href^='mailto:']").first
+  return email ? email.text.strip : "Email non trouvé"
+end
+
+def get_townhall_urls
+  puts "Récupération des mairies du Val d'Oise..."
+  url = "https://www.annuaire-mairie.fr/mairie-val-d-oise.html"
+  html = URI.open(url)
+  doc = Nokogiri::HTML(html)
+
+  doc.css("a").select { |a| a["href"].to_s.include?("mairie-") }.map do |a|
+    "https://www.annuaire-mairie.fr" + a["href"]
+  end.uniq
+end
+
+def get_all_emails
+  results = []
+  urls = get_townhall_urls
+
+  urls.each do |url|
+    ville = url.split("/").last.gsub("mairie-", "").gsub(".html", "")
+    email = get_townhall_email(url)
+    results << { ville => email }
+    puts "#{ville} => #{email}"
+  end
+
+  results
+end
+
+get_all_emails
